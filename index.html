@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>方向按鍵（大箭頭版）</title>
+  <style>
+    :root{
+      --bg:#0f172a; --fg:#e2e8f0; --glass:rgba(255,255,255,.12);
+      --accent:#38bdf8; --radius:16px; --shadow:0 10px 30px rgba(0,0,0,.25);
+      --gap:110px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","Helvetica Neue",Arial,sans-serif}
+    .stage{position:relative;min-height:100vh}
+
+    .btn{display:flex;align-items:center;justify-content:center;
+      padding:24px 28px;border:1px solid var(--glass);border-radius:var(--radius);
+      background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+      backdrop-filter:blur(8px);box-shadow:var(--shadow);cursor:pointer;user-select:none;
+      text-decoration:none;color:inherit;font-size:48px;
+      transition:transform .08s ease, box-shadow .2s ease, background .2s ease}
+    .btn:hover{transform:translateY(-1px)}
+    .btn:active{transform:translateY(1px) scale(.98)}
+
+    .centerAnchor{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:0;height:0;}
+
+    .dir{position:absolute;display:flex;align-items:center;justify-content:center}
+    .dir.up   {left:50%;top:calc(50% - var(--gap));transform:translate(-50%, -50%)}
+    .dir.down {left:50%;top:calc(50% + var(--gap));transform:translate(-50%, -50%)}
+    .dir.left {left:calc(50% - var(--gap));top:50%;transform:translate(-50%, -50%)}
+    .dir.right{left:calc(50% + var(--gap));top:50%;transform:translate(-50%, -50%)}
+
+    #btnCenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      padding:20px 28px;font-size:52px;border:2px solid var(--accent);
+      background:rgba(56,189,248,.12); display:none}
+
+    @media (max-width:600px){:root{--gap:90px}.btn{font-size:36px;padding:18px 22px}}
+  </style>
+</head>
+<body>
+  <div class="stage" aria-live="polite">
+    <div class="dir up"><button id="btnUp" class="btn" data-key="up" aria-label="向上">⬆︎</button></div>
+    <div class="dir down"><button id="btnDown" class="btn" data-key="down" aria-label="向下">⬇︎</button></div>
+    <div class="dir left"><button id="btnLeft" class="btn" data-key="left" aria-label="向左">⬅︎</button></div>
+    <div class="dir right"><button id="btnRight" class="btn" data-key="right" aria-label="向右">➡︎</button></div>
+    <a id="btnCenter" class="btn" aria-label="中心按鈕" href="https://ths.li/faRw6jr">😢</a>
+  </div>
+
+  <a id="fallbackLink" href="https://ths.li/faRw6jr" target="_top" rel="noopener" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">fallback</a>
+
+  <script>
+    const audioFiles = {
+      up:   '1.2audioup.mp3',
+      down: '1.2audiodown.mp3',
+      left: '1.2audioleft.mp3',
+      right:'1.2audioright.mp3'
+    };
+
+    function makeAudio(src){
+      const a = new Audio();
+      a.preload = 'auto';
+      a.crossOrigin = 'anonymous';
+      a.src = src;
+      return a;
+    }
+    const audioMap = Object.fromEntries(Object.entries(audioFiles).map(([k,src]) => [k, makeAudio(src)]));
+
+    async function safePlay(audioEl){
+      if(!audioEl || !audioEl.src) return;
+      try{ audioEl.currentTime = 0; await audioEl.play(); }catch(e){}
+    }
+
+    const clicked = new Set();
+    const required = ['up','down','left','right'];
+    const centerBtn = document.getElementById('btnCenter');
+
+    function showCenter(){ centerBtn.style.display = 'inline-flex'; }
+    function hideCenter(){ centerBtn.style.display = 'none'; }
+
+    function checkUnlock(){ if(required.every(k => clicked.has(k))) showCenter(); }
+
+    async function handleDirectionalClick(key){
+      await safePlay(audioMap[key]);
+      clicked.add(key);
+      checkUnlock();
+    }
+
+    document.querySelectorAll('.btn[data-key]').forEach(btn =>{
+      btn.addEventListener('click', ()=>handleDirectionalClick(btn.dataset.key));
+    });
+
+    (function(){
+      const targetURL='https://ths.li/faRw6jr';
+      const fallbackLink=document.getElementById('fallbackLink');
+      centerBtn.addEventListener('click',e=>{
+        e.preventDefault();
+        try{window.top.location.replace(targetURL);}catch(err){if(fallbackLink) fallbackLink.click();}
+      });
+    })();
+  </script>
+</body>
+</html>
